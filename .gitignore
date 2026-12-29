@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+*.log
+coverage/
+posters/
+uploads/
+admin/dist/
+admin/node_modules/

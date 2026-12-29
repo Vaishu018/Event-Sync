@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Event Sync — Daily Digest</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    background: #f4f5f7;
+    color: #1f2328;
+  }
+  header {
+    background: linear-gradient(135deg, #6D28D9, #DB2777);
+    color: #fff;
+    padding: 20px 24px;
+  }
+  header h1 { margin: 0 0 4px 0; font-size: 22px; }
+  .controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 16px 24px;
+    background: #fff;
+    border-bottom: 1px solid #e2e4e8;
+    flex-wrap: wrap;
+  }
+  .controls label { font-size: 13px; color: #555; }
+  .controls input {
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .controls button {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 6px;
+    background: #6D28D9;
+    color: #fff;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  #entries {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    padding: 20px 24px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    background: #eee;
+  }
+  .thumb-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 13px;
+  }
+  .info { padding: 10px 12px 4px 12px; }
+  .name { font-weight: 700; font-size: 16px; }
+  .dept { font-size: 13px; color: #666; min-height: 16px; }
+  .status {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .status-pending { background: #fef3c7; color: #92400e; }
+  .status-approved { background: #d1fae5; color: #065f46; }
+  .status-skipped { background: #e5e7eb; color: #374151; }
+  .status-failed { background: #fee2e2; color: #991b1b; }
+  .error { font-size: 12px; color: #991b1b; margin-top: 6px; }
+  .delivery { font-size: 11px; margin-top: 4px; padding: 1px 0; }
+  .delivery-sent { color: #065f46; }
+  .delivery-failed { color: #991b1b; font-weight: 600; }
+  .actions {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px 12px 12px;
+    margin-top: auto;
+  }
+  .actions button {
+    flex: 1;
+    padding: 6px 4px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .actions button:hover { background: #f4f5f7; }
+  .empty { padding: 40px; text-align: center; color: #888; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Event Sync — Daily Digest</h1>
+    <div>Review, approve, skip, or regenerate today's posters before delivery.</div>
+  </header>
+
+  <div class="controls">
+    <label for="date-input">Date</label>
+    <input type="date" id="date-input" />
+    <label for="actor-input">Your name</label>
+    <input type="text" id="actor-input" placeholder="HR Admin" />
+    <button id="load-btn">Load digest</button>
+  </div>
+
+  <div id="entries"></div>
+
+  <script>
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str == null ? "" : String(str);
+      return div.innerHTML;
+    }
+
+    function actorName() {
+      const value = document.getElementById("actor-input").value.trim();
+      return value.length > 0 ? value : "HR Admin";
+    }
+
+    async function loadDigest() {
+      const date = document.getElementById("date-input").value;
+      if (!date) return;
+      const res = await fetch(`/digest/${date}`);
+      const data = await res.json();
+      renderEntries(data.entries || [], date);
+    }
+
+    function renderEntries(entries, date) {
+      const container = document.getElementById("entries");
+      container.innerHTML = "";
+      if (entries.length === 0) {
+        container.innerHTML = '<p class="empty">No posters generated for this date.</p>';
+        return;
+      }
+      for (const entry of entries) {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const thumbHtml = entry.posterPath
+          ? `<img class="thumb" src="/posters/${encodeURIComponent(date)}/${encodeURIComponent(entry.employeeId)}.png" alt="${escapeHtml(entry.employeeName)}" />`
+          : `<div class="thumb thumb-missing">No poster</div>`;
+
+        const deliveryHtml = (entry.deliveries || [])
+          .map(
+            (d) =>
+              `<div class="delivery delivery-${escapeHtml(d.status)}">${escapeHtml(d.channel)}: ${escapeHtml(d.status)}${d.error ? ` — ${escapeHtml(d.error)}` : ""}</div>`
+          )
+          .join("");
+
+        card.innerHTML = `
+          ${thumbHtml}
+          <div class="info">
+            <div class="name">${escapeHtml(entry.employeeName)}</div>
+            <div class="dept">${entry.department ? escapeHtml(entry.department) : ""}</div>
+            <div class="status status-${escapeHtml(entry.status)}">${escapeHtml(entry.status)}</div>
+            ${entry.error ? `<div class="error">${escapeHtml(entry.error)}</div>` : ""}
+            ${deliveryHtml}
+          </div>
+          <div class="actions">
+            <button data-action="approve">Approve</button>
+            <button data-action="skip">Skip</button>
+            <button data-action="regenerate">Regenerate</button>
+          </div>
+        `;
+        card.querySelectorAll("button[data-action]").forEach((btn) => {
+          btn.addEventListener("click", () => performAction(date, entry.employeeId, btn.getAttribute("data-action")));
+        });
+        container.appendChild(card);
+      }
+    }
+
+    async function performAction(date, employeeId, action) {
+      const res = await fetch(`/digest/${encodeURIComponent(date)}/${encodeURIComponent(employeeId)}/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actor: actorName() }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(`Action failed: ${err.error || res.statusText}`);
+        return;
+      }
+      await loadDigest();
+    }
+
+    document.getElementById("date-input").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("load-btn").addEventListener("click", loadDigest);
+    loadDigest();
+  </script>
+</body>
+</html>

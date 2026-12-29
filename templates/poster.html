@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Happy Birthday {{EmployeeName}}</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    width: 2000px;
+    height: 2000px;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  }
+
+  .poster {
+    position: relative;
+    width: 2000px;
+    height: 2000px;
+    overflow: hidden;
+    background-image: url('{{{Background}}}');
+    background-size: cover;
+    background-position: center;
+  }
+
+  .birthday-day {
+    position: absolute;
+    left: 895px;
+    top: 458px;
+    font-size: 68px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+
+  .birthday-month {
+    position: absolute;
+    left: 890px;
+    top: 572px;
+    font-size: 58px;
+    font-weight: 600;
+    color: #F5811F;
+  }
+
+  .employee-name {
+    position: absolute;
+    left: 1200px;
+    top: 1272px;
+    width: 669px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 56px;
+    color: #FFFFFF;
+    white-space: nowrap;
+  }
+
+  .photo-frame {
+    position: absolute;
+    left: 20px;
+    top: 650px;
+    width: 840px;
+    height: 1350px;
+    overflow: hidden;
+  }
+
+  .photo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left bottom;
+    display: block;
+  }
+</style>
+</head>
+<body>
+  <div class="poster">
+    <div class="birthday-day">{{BirthDay}}</div>
+    <div class="birthday-month">{{BirthMonth}}</div>
+    <div class="employee-name">{{EmployeeName}}</div>
+    <div class="photo-frame">
+      <img class="photo" src="{{PhotoPlaceholder}}" alt="{{EmployeeName}}" />
+    </div>
+  </div>
+</body>
+</html>

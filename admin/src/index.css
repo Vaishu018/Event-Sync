@@ -1,0 +1,258 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Manrope", "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Segoe UI", sans-serif;
+
+  /* Base surface: dark navy CRM-style dashboard, per company brand reference. */
+  --color-bg: #0b1220;
+  --color-ink: #e8ecf5;
+  --color-muted: #8b93a7;
+  --color-border: rgba(255, 255, 255, 0.1);
+
+  /* Glass card surface: translucent dark panel over the floating brand-color glows. */
+  --color-glass: rgba(18, 26, 46, 0.72);
+  --color-glass-border: rgba(255, 255, 255, 0.08);
+
+  /* Brand gradient stops (fidelitusgcc.com palette): blue -> sky -> teal -> indigo,
+     used everywhere the old red/orange/yellow/green/blue/indigo/violet rainbow was. */
+  --color-red: #1e50dc;
+  --color-orange: #2563eb;
+  --color-yellow: #38a8f5;
+  --color-green: #087da7;
+  --color-blue: #3a6090;
+  --color-indigo: #6366f1;
+  --color-violet: #1e3a8a;
+
+  --color-danger: #e05252;
+  --color-danger-soft: rgba(224, 82, 82, 0.14);
+
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-glass-hover: 0 18px 48px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  position: relative;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+/* Rainbow gradient scrollbar -- Chromium/Edge/Safari; ignored gracefully elsewhere. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--color-red), var(--color-yellow), var(--color-green), var(--color-blue), var(--color-violet));
+  border-radius: 999px;
+  border: 2px solid var(--color-bg);
+}
+
+/* --- Rainbow gradient utilities --- */
+
+.rainbow-text {
+  background: linear-gradient(
+    90deg,
+    var(--color-red),
+    var(--color-orange),
+    var(--color-yellow),
+    var(--color-green),
+    var(--color-blue),
+    var(--color-indigo),
+    var(--color-violet)
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shimmer 8s ease-in-out infinite;
+}
+
+.rainbow-btn {
+  position: relative;
+  background: linear-gradient(120deg, var(--color-violet), var(--color-blue) 35%, var(--color-green) 65%, var(--color-orange) 100%);
+  background-size: 200% 200%;
+  transition: background-position 0.4s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45);
+}
+
+.rainbow-btn:hover {
+  background-position: 100% 50%;
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 12px 32px rgba(99, 102, 241, 0.55);
+}
+
+/* Glass surfaces get a visible rainbow-gradient rim (mask-composite ring trick),
+   not just a plain translucent border, so color shows even where cards sit
+   over plain white rather than a blob. */
+.glass-card,
+.glass-panel {
+  position: relative;
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: var(--shadow-glass);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-card {
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-radius: 1.5rem;
+}
+
+.glass-panel {
+  /* Modals need to read as solid above the (already-dark) page, not just
+     blurred -- the shared --color-glass translucency is too close to the
+     page background to separate from it. */
+  background: #121a2e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border-radius: 1.75rem;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.glass-card::before,
+.glass-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    120deg,
+    var(--color-red),
+    var(--color-orange),
+    var(--color-yellow),
+    var(--color-green),
+    var(--color-blue),
+    var(--color-indigo),
+    var(--color-violet)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.glass-card--interactive:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: var(--shadow-glass-hover);
+}
+
+.glass-card--interactive:hover::before {
+  opacity: 0.9;
+}
+
+/* Colored glow behind an icon badge, matching its own gradient. */
+.icon-glow {
+  box-shadow: 0 6px 18px -2px var(--glow-color, rgba(99, 102, 241, 0.55));
+}
+
+/* --- Floating ambient gradient blobs, fixed behind all content --- */
+
+.blob-field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px) saturate(1.2);
+  opacity: 0.28;
+  animation: float 22s ease-in-out infinite;
+}
+
+.blob-1 {
+  width: 34rem;
+  height: 34rem;
+  top: -9rem;
+  left: -7rem;
+  background: radial-gradient(circle at 30% 30%, var(--color-red), var(--color-orange) 45%, var(--color-yellow) 75%);
+  animation-duration: 26s;
+}
+
+.blob-2 {
+  width: 30rem;
+  height: 30rem;
+  top: 8rem;
+  right: -9rem;
+  background: radial-gradient(circle at 60% 40%, var(--color-blue), var(--color-indigo) 50%, var(--color-violet) 80%);
+  animation-duration: 30s;
+  animation-delay: -6s;
+}
+
+.blob-3 {
+  width: 28rem;
+  height: 28rem;
+  bottom: -7rem;
+  left: 18%;
+  background: radial-gradient(circle at 50% 50%, var(--color-green), var(--color-yellow) 55%, var(--color-blue) 85%);
+  animation-duration: 24s;
+  animation-delay: -12s;
+}
+
+.blob-4 {
+  width: 24rem;
+  height: 24rem;
+  bottom: 6rem;
+  right: 8%;
+  background: radial-gradient(circle at 40% 60%, var(--color-violet), var(--color-red) 55%, var(--color-orange) 85%);
+  animation-duration: 28s;
+  animation-delay: -3s;
+}
+
+.blob-5 {
+  width: 20rem;
+  height: 20rem;
+  top: 40%;
+  left: 45%;
+  background: radial-gradient(circle at 50% 50%, var(--color-yellow), var(--color-green) 60%, transparent 85%);
+  animation-duration: 32s;
+  animation-delay: -18s;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(2.5rem, -2rem) scale(1.08);
+  }
+  66% {
+    transform: translate(-2rem, 2.5rem) scale(0.94);
+  }
+}
+
+@keyframes shimmer {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

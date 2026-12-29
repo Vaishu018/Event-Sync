@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Happy Birthday Grace Hopper</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    width: 1080px;
+    height: 1080px;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  }
+
+  .poster {
+    position: relative;
+    width: 1080px;
+    height: 1080px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #6D28D9 0%, #DB2777 50%, #F59E0B 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    text-align: center;
+  }
+
+  .poster::before,
+  .poster::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .poster::before {
+    width: 420px;
+    height: 420px;
+    top: -140px;
+    left: -140px;
+  }
+
+  .poster::after {
+    width: 320px;
+    height: 320px;
+    bottom: -120px;
+    right: -120px;
+  }
+
+  .badge {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 36px;
+    z-index: 1;
+  }
+
+  .photo-frame {
+    z-index: 1;
+    width: 336px;
+    height: 336px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    padding: 8px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    margin-bottom: 40px;
+  }
+
+  .photo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .name {
+    z-index: 1;
+    font-size: 72px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin: 0 0 12px 0;
+    padding: 0 80px;
+  }
+
+  .department {
+    z-index: 1;
+    font-size: 32px;
+    font-weight: 400;
+    opacity: 0.9;
+    margin: 0 0 8px 0;
+  }
+
+  .footer {
+    z-index: 1;
+    margin-top: 32px;
+    font-size: 26px;
+    font-weight: 300;
+    opacity: 0.85;
+  }
+</style>
+</head>
+<body>
+  <div class="poster">
+    <div class="badge">🎉 Happy Birthday 🎉</div>
+    <div class="photo-frame">
+      <img class="photo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIGZpbGw9IiNEQzI2MjYiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZHk9Ii4zNWVtIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iOTYiIGZpbGw9IiNGRkZGRkYiPkdIPC90ZXh0Pjwvc3ZnPg&#x3D;&#x3D;" alt="Grace Hopper" />
+    </div>
+    <div class="name">Grace Hopper</div>
+    <div class="department">US Navy / Research</div>
+    <div class="footer">Wishing you a wonderful day!</div>
+  </div>
+</body>
+</html>

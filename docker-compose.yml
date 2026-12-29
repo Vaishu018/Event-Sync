@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: birthdayos
+      POSTGRES_PASSWORD: birthdayos
+      POSTGRES_DB: birthdayos
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U birthdayos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-off job, not a long-running service — run it explicitly after `db` is
+  # up and before starting `api`/`scheduler` for the first time, or after
+  # pulling schema changes: `docker compose run --rm migrate`
+  migrate:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    command: ["npx", "prisma", "migrate", "deploy"]
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - posters-data:/app/posters
+    command: ["node", "dist/api/startServer.js"]
+
+  scheduler:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    volumes:
+      - posters-data:/app/posters
+    command: ["node", "dist/startScheduler.js"]
+
+volumes:
+  db-data:
+  posters-data:

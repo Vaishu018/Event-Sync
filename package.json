@@ -1,0 +1,66 @@
+{
+  "name": "event-sync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Event Sync - automated employee birthday and event recognition system",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit",
+    "preview": "tsx src/previewPoster.ts",
+    "preview:employee": "tsx src/cli/previewEmployee.ts",
+    "preview:render": "tsx src/previewRender.ts",
+    "preview:scheduler": "tsx src/previewScheduler.ts",
+    "scheduler": "tsx src/startScheduler.ts",
+    "api": "tsx src/api/startServer.ts",
+    "preview:api": "tsx src/previewApi.ts",
+    "rerun": "tsx src/cli/rerun.ts",
+    "deliver": "tsx src/cli/deliver.ts",
+    "reminders": "tsx src/cli/sendReminders.ts",
+    "preview:delivery": "tsx src/previewDelivery.ts",
+    "loadtest": "tsx src/loadTest.ts",
+    "admin:dev": "npm --prefix admin run dev",
+    "admin:build": "npm --prefix admin run build",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@imgly/background-removal-node": "^1.4.5",
+    "@prisma/client": "^5.20.0",
+    "csv-parse": "^5.5.6",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "handlebars": "^4.7.9",
+    "jpeg-js": "^0.4.4",
+    "multer": "^2.2.0",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^9.0.3",
+    "playwright": "^1.61.1",
+    "pngjs": "^7.0.0",
+    "sharp": "^0.35.3",
+    "zod": "^3.23.8"
+  },
+  "overrides": {
+    "sharp": "^0.35.3"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.2.0",
+    "@types/node": "^22.20.1",
+    "@types/nodemailer": "^8.0.1",
+    "@types/pngjs": "^6.0.5",
+    "prisma": "^5.20.0",
+    "tsx": "^4.23.1",
+    "typescript": "^5.6.2",
+    "vitest": "^2.1.1"
+  },
+  "allowScripts": {
+    "@prisma/client@5.22.0": true,
+    "@prisma/engines@5.22.0": true,
+    "esbuild@0.21.5": true,
+    "prisma@5.22.0": true,
+    "esbuild@0.28.1": true
+  }
+}

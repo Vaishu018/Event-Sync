@@ -1,0 +1,280 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Employee {
+  id          String   @id @default(uuid())
+  /// Purely for deriving the human-facing "EMP0007" style employee code; never exposed directly.
+  employeeSeq Int      @default(autoincrement())
+  fullName    String
+  birthdate   DateTime @db.Date
+  timezone    String   @default("UTC")
+  photoUrl    String?
+  department  String?
+  designation String?
+  email       String?
+  phone       String?
+  optedOut    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  /// Per-employee override of which pre-made poster to use; falls back to the library's default template (and then to the auto-generated design) when unset.
+  posterTemplateId String?
+  posterTemplate   PosterTemplate? @relation(fields: [posterTemplateId], references: [id], onDelete: SetNull)
+
+  ownedEvents              Event[]
+  assignedPreparationTasks EventPreparationTask[]
+
+  @@index([optedOut])
+}
+
+model PosterTemplate {
+  id        String   @id @default(uuid())
+  name      String
+  imagePath String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  employees Employee[]
+  events    Event[]
+
+  @@index([isDefault])
+}
+
+model DailyRunRecord {
+  id          String   @id @default(uuid())
+  date        String
+  timezone    String
+  employeeIds String[]
+  succeeded   Json
+  failed      Json
+  createdAt   DateTime @default(now())
+
+  @@index([date, timezone])
+}
+
+model PosterApproval {
+  date       String
+  employeeId String
+  status     String
+  posterPath String
+  auditTrail Json
+  updatedAt  DateTime @updatedAt
+
+  @@id([date, employeeId])
+}
+
+model DeliveryRecord {
+  id         String   @id @default(uuid())
+  date       String
+  employeeId String
+  channel    String
+  status     String
+  error      String?
+  attempts   Int
+  sentAt     DateTime @default(now())
+
+  @@index([date, employeeId])
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  name        String
+  category    String
+  eventDate   DateTime @db.Date
+  eventTime   String?
+  endDate     DateTime? @db.Date
+  endTime     String?
+  description String?
+  organizer   String?
+  location    String?
+  /// "low" | "normal" | "high" | "urgent"
+  priority    String   @default("normal")
+  /// "draft" | "active" | "completed" | "cancelled" -- only "active" events generate live reminders.
+  status      String   @default("draft")
+  timezone    String   @default("UTC")
+  /// Admin username that created the event -- lightweight audit trail (this project has a single
+  /// shared admin login, not per-user accounts, so this records who was signed in, not a true user id).
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  /// Reuses the same poster template library employees' birthday posters are built from.
+  posterTemplateId String?
+  posterTemplate   PosterTemplate? @relation(fields: [posterTemplateId], references: [id], onDelete: SetNull)
+
+  /// Optional reminder email subject/body template; falls back to a fixed built-in format when unset.
+  messageTemplateId String?
+  messageTemplate   EventMessageTemplate? @relation(fields: [messageTemplateId], references: [id], onDelete: SetNull)
+
+  /// Groups every occurrence of a recurring event together (null for a one-off event). Not a
+  /// foreign key to another table -- the recurrence rule itself is copied onto every occurrence
+  /// row below, so "cancel this and future occurrences" only ever needs a plain event query.
+  seriesId    String?
+  /// 0-based position within the series (0 = the first/anchor occurrence).
+  seriesIndex Int?
+  /// "daily" | "weekly" | "monthly" | "yearly" -- same value copied onto every occurrence in the series.
+  recurrenceFrequency String?
+  recurrenceInterval  Int?
+  /// "never" | "after_count" | "until_date"
+  recurrenceEndType   String?
+  recurrenceEndCount  Int?
+  recurrenceEndDate   DateTime? @db.Date
+
+  /// Online meeting link (Zoom/Meet/Teams/etc), shown alongside location. Purely informational -- not validated against any provider.
+  meetingUrl String?
+  /// When true, eventTime is ignored (the event has no specific time of day) and sub-hour reminder offsets are rejected -- there's no time to offset from.
+  isAllDay   Boolean  @default(false)
+  /// Free-form labels the admin assigns, e.g. ["Q1", "Urgent"]. No separate Tag table -- the set of
+  /// tags in use is just the distinct values across every event's array (see EventService.listAllTags).
+  tags       String[] @default([])
+
+  /// The employee this event is assigned to / responsible for -- distinct from `organizer` (a free-text
+  /// display string) and from `createdBy` (the admin login that created the row).
+  ownerId String?
+  owner   Employee? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  recipients    EventRecipient[]
+  reminders     EventReminder[]
+  notifications InAppNotification[]
+  attachments   EventAttachment[]
+  agendaItems   EventAgendaItem[]
+  preparationTasks EventPreparationTask[]
+
+  @@index([eventDate])
+  @@index([status])
+  @@index([seriesId])
+  @@index([ownerId])
+}
+
+model EventAttachment {
+  id           String   @id @default(uuid())
+  eventId      String
+  /// The name the file was uploaded with, shown in the UI -- the on-disk filename (below) is a random id, never this.
+  originalName String
+  /// Random filename this file is actually stored under in UPLOADS_ROOT/event-attachments -- never derived from user input.
+  storedFilename String
+  mimeType     String
+  sizeBytes    Int
+  uploadedAt   DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model EventAgendaItem {
+  id      String @id @default(uuid())
+  eventId String
+  text    String
+  /// Display order within the event's agenda; lower sorts first.
+  sortOrder Int @default(0)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model EventPreparationTask {
+  id          String    @id @default(uuid())
+  eventId     String
+  title       String
+  description String?
+  assigneeId  String?
+  assignee    Employee? @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  dueDate     DateTime  @db.Date
+  dueTime     String?
+  /// "pending" | "done"
+  status      String    @default("pending")
+  /// Minutes before (dueDate, dueTime) to send a one-off reminder email to the assignee; null = no reminder.
+  reminderOffsetMinutes Int?
+  /// Precomputed UTC fire time ((dueDate, dueTime) minus reminderOffsetMinutes, in the parent event's
+  /// timezone) -- set once at creation/update, same pattern as EventReminder.scheduledFor, so the
+  /// due-reminder poll is a plain indexed "<= now" query instead of redoing timezone math per row.
+  reminderScheduledFor DateTime?
+  /// Set once the one-off deadline reminder has actually been sent, so it's never sent twice -- this
+  /// task type intentionally has no retry/backoff policy, unlike EventReminder.
+  reminderSentAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([status, dueDate])
+  @@index([status, reminderScheduledFor])
+}
+
+model EventRecipient {
+  id      String @id @default(uuid())
+  eventId String
+  /// "employee" | "department" | "email" | "all"
+  type    String
+  /// employeeId, department name, raw email address, or "" for type "all"
+  value   String
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model EventReminder {
+  id             String    @id @default(uuid())
+  eventId        String
+  /// "at_event_time" | "15_min_before" | "30_min_before" | "1_hour_before" | "on_day" |
+  /// "1_day_before" | "3_days_before" | "7_days_before" | "custom"
+  offset         String
+  customDateTime DateTime?
+  enabled        Boolean   @default(true)
+  /// Precomputed fire time (UTC) -- derived from the event's date/time/timezone and `offset`, so the
+  /// reminder processor can do a single indexed "due now" query without recomputing per row each poll.
+  scheduledFor   DateTime
+  /// "scheduled" | "processing" | "sent" | "failed" | "cancelled" | "disabled"
+  status         String    @default("scheduled")
+  /// Delivery channel this reminder goes out on -- "email" | "in_app" (WhatsApp omitted: no provider configured).
+  channel        String    @default("email")
+  retryCount     Int       @default(0)
+  sentAt         DateTime?
+  error          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([status, scheduledFor])
+}
+
+model EventMessageTemplate {
+  id        String   @id @default(uuid())
+  name      String
+  /// One of the event categories, or "General" to apply to any category.
+  category  String
+  subject   String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events Event[]
+
+  @@index([category])
+}
+
+model InAppNotification {
+  id        String    @id @default(uuid())
+  eventId   String?
+  reminderId String?
+  title     String
+  message   String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([readAt])
+}
